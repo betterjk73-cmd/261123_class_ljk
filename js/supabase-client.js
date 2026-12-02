@@ -22,11 +22,3 @@ function getSupabaseClient() {
   window.__mellowSupabase = window.supabase.createClient(config.url, config.key);
   return window.__mellowSupabase;
 }
-
-// Supabase 로그인은 이메일이 필요해서, 아이디를 내부용 이메일로 바꿔서 씀
-// (사용자에게는 보이지 않음. 실제로 메일이 가지 않도록 "Confirm email"은 꺼 두기)
-function usernameToEmail(username) {
-  const config = window.MELLOW_SUPABASE || {};
-  const domain = config.authEmailDomain || 'mellowbean.local';
-  return `${username}@${domain}`;
-}

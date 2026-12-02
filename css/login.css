@@ -50,6 +50,12 @@
   font-size: 1rem; /* 16px 미만이면 아이폰에서 입력 시 화면이 확대됨 */
 }
 .field-input:focus { outline: 3px solid var(--color-text); outline-offset: 2px; }
+.field-input::placeholder { color: var(--color-text); opacity: .45; }
+/* 브라우저 자동완성 시 파란 배경 대신 페이지 배경색 유지 */
+.field-input:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-text);
+  box-shadow: 0 0 0 100px var(--color-bg) inset;
+}
 .field-input[aria-invalid="true"] { border-color: var(--color-accent-dark); }
 
 .btn-small {

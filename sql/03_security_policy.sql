@@ -12,6 +12,10 @@
 -- RLS 켜기 (켜는 순간 기본값은 "아무것도 못 함")
 alter table public.menus enable row level security;
 
+-- 방문자(anon)·로그인 회원(authenticated)에게 "읽기" 권한 부여
+-- (최근 Supabase 프로젝트는 이 줄이 없으면 "permission denied for table menus" 오류가 나요)
+grant select on public.menus to anon, authenticated;
+
 -- 누구나 메뉴를 읽을 수 있게 허락 (추가·수정·삭제는 허락하지 않음)
 drop policy if exists "누구나 메뉴 읽기 가능" on public.menus;
 create policy "누구나 메뉴 읽기 가능"

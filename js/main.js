@@ -350,7 +350,8 @@ async function setupAuthBox() {
     loginLink.hidden = loggedIn;
     userBox.hidden = !loggedIn;
     if (loggedIn) {
-      const name = (session.user.user_metadata && session.user.user_metadata.username) || '회원';
+      // 이메일 앞부분만 표시 (betterjk73@gmail.com → betterjk73님)
+      const name = (session.user.email || '').split('@')[0] || '회원';
       document.getElementById('auth-name').textContent = `${name}님`;
     }
   };

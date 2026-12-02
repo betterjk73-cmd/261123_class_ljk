@@ -1,25 +1,25 @@
 // =========================================================
-// login.html — 회원가입 · 로그인 (Supabase Auth)
-//  - 아이디/비밀번호는 Supabase가 관리 (비밀번호는 Supabase에서 암호화 보관)
-//  - 아이디 중복 확인: sql/05_auth_profiles.sql 의 is_username_available() 함수 사용
+// login.html — 회원가입 · 로그인 (Supabase Auth, 이메일 = 아이디)
+//  - 이메일/비밀번호는 Supabase가 관리 (비밀번호는 Supabase에서 암호화 보관)
+//  - 이메일 중복 확인: sql/06_email_login.sql 의 is_email_available() 함수 사용
 // =========================================================
 
-const USERNAME_RULE = /^[a-z0-9_]{4,20}$/;
+const EMAIL_RULE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 6;
 
-let checkedUsername = null; // 중복 확인을 통과한 아이디
+let checkedEmail = null; // 중복 확인을 통과한 이메일
 
 document.addEventListener('DOMContentLoaded', () => {
   const idInput = document.getElementById('signup-id');
 
-  // 중복 확인 후 아이디를 고치면 다시 확인하도록
+  // 중복 확인 후 이메일을 고치면 다시 확인하도록
   idInput.addEventListener('input', () => {
-    checkedUsername = null;
+    checkedEmail = null;
     setStatus('', null);
     idInput.removeAttribute('aria-invalid');
   });
 
-  document.getElementById('check-id').addEventListener('click', onCheckId);
+  document.getElementById('check-id').addEventListener('click', onCheckEmail);
   document.getElementById('signup-form').addEventListener('submit', onSignup);
   document.getElementById('login-form').addEventListener('submit', onLogin);
 
@@ -27,13 +27,13 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('back-link').href = getNextUrl();
 });
 
-// ---------- 1. 아이디 중복 확인 ----------
-async function onCheckId() {
+// ---------- 1. 이메일(아이디) 중복 확인 ----------
+async function onCheckEmail() {
   const input = document.getElementById('signup-id');
-  const username = normalize(input.value);
-  input.value = username;
+  const email = normalize(input.value);
+  input.value = email;
 
-  const formatError = validateUsername(username);
+  const formatError = validateEmail(email);
   if (formatError) {
     setStatus(formatError, 'error');
     input.setAttribute('aria-invalid', 'true');
@@ -43,13 +43,13 @@ async function onCheckId() {
   const btn = document.getElementById('check-id');
   btn.disabled = true;
   try {
-    if (await isUsernameAvailable(username)) {
-      checkedUsername = username;
-      setStatus('사용할 수 있는 아이디입니다.', 'success');
+    if (await isEmailAvailable(email)) {
+      checkedEmail = email;
+      setStatus('사용할 수 있는 이메일입니다.', 'success');
       input.removeAttribute('aria-invalid');
     } else {
-      checkedUsername = null;
-      setStatus('이미 사용 중인 아이디입니다.', 'error');
+      checkedEmail = null;
+      setStatus('이미 가입된 이메일입니다.', 'error');
       input.setAttribute('aria-invalid', 'true');
     }
   } catch (err) {
@@ -63,29 +63,25 @@ async function onCheckId() {
 async function onSignup(e) {
   e.preventDefault();
   const form = e.currentTarget;
-  const username = normalize(document.getElementById('signup-id').value);
+  const email = normalize(document.getElementById('signup-id').value);
   const password = document.getElementById('signup-pw').value;
 
   const problem =
-    validateUsername(username) ||
-    (checkedUsername !== username ? '아이디 중복 확인을 먼저 해 주세요.' : '') ||
+    validateEmail(email) ||
+    (checkedEmail !== email ? '아이디(이메일) 중복 확인을 먼저 해 주세요.' : '') ||
     (password.length < MIN_PASSWORD ? `비밀번호는 ${MIN_PASSWORD}자 이상이어야 합니다.` : '');
   if (problem) return showMessage('signup-message', problem, 'error');
 
   setBusy(form, true);
   try {
     const client = getSupabaseClient();
-    const { data, error } = await client.auth.signUp({
-      email: usernameToEmail(username),
-      password,
-      options: { data: { username } }, // → profiles 테이블에 아이디 자동 저장 (트리거)
-    });
+    const { data, error } = await client.auth.signUp({ email, password });
     if (error) throw error;
 
     if (!data.session) {
-      // Supabase의 "Confirm email"이 켜져 있으면 세션 없이 끝남
+      // Supabase의 "Confirm email"이 켜져 있으면 인증 메일 확인 후에 로그인 가능
       showMessage('signup-message',
-        '회원가입은 접수되었지만 바로 로그인할 수 없습니다. 관리자: Supabase에서 "Confirm email"을 꺼 주세요.', 'error');
+        '가입 신청이 완료되었습니다. 메일함에서 인증 링크를 누른 뒤 로그인해 주세요.', 'success');
       return;
     }
 
@@ -93,9 +89,9 @@ async function onSignup(e) {
     await client.auth.signOut();
 
     form.reset();
-    checkedUsername = null;
+    checkedEmail = null;
     setStatus('', null);
-    document.getElementById('login-id').value = username;
+    document.getElementById('login-id').value = email;
     showMessage('signup-message', '회원가입이 완료되었습니다. 로그인해 주세요.', 'success');
     document.getElementById('login-pw').focus();
   } catch (err) {
@@ -109,30 +105,31 @@ async function onSignup(e) {
 async function onLogin(e) {
   e.preventDefault();
   const form = e.currentTarget;
-  const username = normalize(document.getElementById('login-id').value);
+  const email = normalize(document.getElementById('login-id').value);
   const password = document.getElementById('login-pw').value;
 
-  if (!username) return showMessage('login-message', '아이디를 입력해 주세요.', 'error');
+  if (!email) return showMessage('login-message', '아이디(이메일)를 입력해 주세요.', 'error');
+  if (!EMAIL_RULE.test(email)) return showMessage('login-message', '올바른 이메일 형식이 아닙니다. (예: name@example.com)', 'error');
   if (!password) return showMessage('login-message', '비밀번호를 입력해 주세요.', 'error');
-  if (!USERNAME_RULE.test(username)) return showMessage('login-message', '회원정보가 없습니다.', 'error');
 
   setBusy(form, true);
   try {
     const client = getSupabaseClient();
-    const { error } = await client.auth.signInWithPassword({
-      email: usernameToEmail(username),
-      password,
-    });
+    const { error } = await client.auth.signInWithPassword({ email, password });
 
     if (error) {
       if (isInvalidCredentials(error)) {
-        // Supabase는 "아이디 없음"과 "비밀번호 틀림"을 구분하지 않으므로 아이디가 있는지 따로 확인
+        // Supabase는 "회원 없음"과 "비밀번호 틀림"을 구분하지 않으므로 가입 여부를 따로 확인
         let exists = null;
-        try { exists = !(await isUsernameAvailable(username)); } catch (_) { /* 확인 실패 시 공통 문구 */ }
+        try { exists = !(await isEmailAvailable(email)); } catch (_) { /* 확인 실패 시 공통 문구 */ }
         const msg = exists === false ? '회원정보가 없습니다.'
                   : exists === true  ? '비밀번호가 틀렸습니다.'
                   : '아이디 또는 비밀번호가 올바르지 않습니다.';
         showMessage('login-message', msg, 'error');
+        return;
+      }
+      if (error.code === 'email_not_confirmed') {
+        showMessage('login-message', '이메일 인증이 아직 완료되지 않았습니다. 메일함의 인증 링크를 눌러 주세요.', 'error');
         return;
       }
       throw error;
@@ -152,14 +149,14 @@ function normalize(value) {
   return value.trim().toLowerCase();
 }
 
-function validateUsername(username) {
-  if (!username) return '아이디를 입력해 주세요.';
-  if (!USERNAME_RULE.test(username)) return '아이디는 영문 소문자·숫자·밑줄(_)로 4~20자여야 합니다.';
+function validateEmail(email) {
+  if (!email) return '아이디(이메일)를 입력해 주세요.';
+  if (!EMAIL_RULE.test(email)) return '올바른 이메일 형식이 아닙니다. (예: name@example.com)';
   return '';
 }
 
-async function isUsernameAvailable(username) {
-  const { data, error } = await getSupabaseClient().rpc('is_username_available', { p_username: username });
+async function isEmailAvailable(email) {
+  const { data, error } = await getSupabaseClient().rpc('is_email_available', { p_email: email });
   if (error) throw error;
   return data === true;
 }
@@ -177,15 +174,14 @@ function toKoreanMessage(err) {
   const msg = err.message || '';
 
   if (err.status === 429 || /rate_limit/.test(code)) return '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.';
-  if (code === 'user_already_exists' || /already registered/i.test(msg)) return '이미 사용 중인 아이디입니다.';
+  if (code === 'user_already_exists' || /already registered/i.test(msg)) return '이미 가입된 이메일입니다.';
   if (code === 'weak_password') return `비밀번호가 너무 약합니다. ${MIN_PASSWORD}자 이상으로 다시 입력해 주세요.`;
-  if (code === 'email_address_invalid' || /email address .* invalid/i.test(msg))
-    return '회원가입 처리 중 문제가 생겼습니다. (관리자: js/supabase-config.js의 authEmailDomain을 확인해 주세요)';
+  if (code === 'email_address_invalid' || /email address .* invalid/i.test(msg)) return '사용할 수 없는 이메일 주소입니다. 다른 이메일을 입력해 주세요.';
   if (code === 'signup_disabled' || code === 'email_provider_disabled')
     return '지금은 회원가입을 받을 수 없습니다. (관리자: Supabase에서 Email 가입을 켜 주세요)';
-  if (code === 'PGRST202' || /is_username_available/.test(msg))
-    return '아이디 확인 기능이 준비되지 않았습니다. (관리자: sql/05_auth_profiles.sql을 실행해 주세요)';
-  if (/database error saving new user/i.test(msg)) return '회원가입 중 오류가 발생했습니다. 이미 사용 중인 아이디일 수 있어요.';
+  if (code === 'PGRST202' || /is_email_available/.test(msg))
+    return '중복 확인 기능이 준비되지 않았습니다. (관리자: sql/06_email_login.sql을 실행해 주세요)';
+  if (/database error saving new user/i.test(msg)) return '회원가입 중 오류가 발생했습니다. (관리자: sql/06_email_login.sql 실행 여부를 확인해 주세요)';
   if (/fetch|network/i.test(msg)) return '서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.';
   return '알 수 없는 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.';
 }

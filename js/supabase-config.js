@@ -13,10 +13,6 @@
 // =========================================================
 
 window.MELLOW_SUPABASE = {
-  url: 'https://YOUR-PROJECT-ID.supabase.co',
-  key: 'YOUR-PUBLISHABLE-KEY',
-
-  // 로그인용 내부 이메일 도메인 (아이디 → 아이디@이 값). 보통은 바꾸지 않아도 돼요.
-  // 회원가입 때 "이메일 형식" 관련 오류가 나면 다른 도메인으로 바꿔 보세요.
-  authEmailDomain: 'mellowbean.local',
+  url: 'https://gilsizrkfvterkgiluwl.supabase.co',
+  key: 'sb_publishable_rhhPimdidVGflEGTSdlcnA_yd1jYv7Y',
 };
