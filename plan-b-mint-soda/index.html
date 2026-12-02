@@ -25,6 +25,13 @@
         <a href="#menu">메뉴</a>
         <a href="#visit">오시는 길</a>
       </nav>
+      <div class="auth-box" id="auth-box">
+        <a class="auth-btn" id="auth-login" href="../login.html?next=plan-b-mint-soda/index.html">로그인</a>
+        <div class="auth-user" id="auth-user" hidden>
+          <span class="auth-name" id="auth-name"></span>
+          <button class="auth-btn auth-btn--ghost" id="auth-logout" type="button">로그아웃</button>
+        </div>
+      </div>
     </div>
     <div class="stripes" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
   </header>
@@ -97,59 +104,34 @@
     </section>
 
     <!-- 메뉴 -->
-    <section class="menu" id="menu">
+    <section class="menu" id="menu" data-image-base="../">
       <div class="container">
         <h2 class="section-title section-title--center">메뉴판</h2>
 
-        <div class="menu-layout">
-          <!-- 시그니처 -->
-          <article class="signature">
+        <div class="menu-layout" id="menu-layout">
+          <!-- 시그니처: Supabase에서 is_signature = true 인 메뉴로 채워짐 -->
+          <article class="signature" id="signature" aria-busy="true">
             <p class="signature-badge">시그니처</p>
-            <figure class="polaroid polaroid--signature">
-              <img src="../images/citrus-ade.jpg" alt="시트러스 에이드" width="904" height="1200" loading="lazy">
+            <figure class="polaroid polaroid--signature" id="signature-figure">
+              <img id="signature-img" src="" alt="" width="875" height="1200" loading="lazy" hidden>
             </figure>
-            <h3 class="signature-name">시트러스 에이드</h3>
-            <p class="signature-desc">귤·레몬·자몽을 매일 아침 짜서 탄산에 톡. 우리 가게 귤색이 바로 이 색이에요.</p>
-            <p class="signature-price">5,800원</p>
+            <h3 class="signature-name" id="signature-name">불러오는 중…</h3>
+            <p class="signature-desc" id="signature-desc"></p>
+            <p class="signature-price" id="signature-price"></p>
+            <button class="signature-more" id="signature-more" type="button" hidden>자세히 보기</button>
           </article>
 
-          <!-- 메뉴 보드 -->
-          <div class="menu-board">
-            <section class="menu-group">
-              <h3 class="menu-group-title">커피</h3>
-              <ul class="menu-list">
-                <li><span class="item">아메리카노</span><span class="price">4,000</span></li>
-                <li><span class="item">카페라떼</span><span class="price">4,800</span></li>
-                <li><span class="item">오늘의 핸드드립</span><span class="price">5,500</span></li>
-                <li><span class="item">바닐라 빈 라떼</span><span class="price">5,300</span></li>
-              </ul>
-            </section>
-
-            <section class="menu-group">
-              <h3 class="menu-group-title">논커피</h3>
-              <ul class="menu-list">
-                <li><span class="item">딸기라떼</span><span class="price">6,500</span></li>
-                <li><span class="item">시트러스 에이드</span><span class="price">5,800</span></li>
-                <li><span class="item">자몽 에이드</span><span class="price">5,800</span></li>
-                <li><span class="item">밀크티</span><span class="price">5,500</span></li>
-              </ul>
-            </section>
-
-            <section class="menu-group menu-group--dessert">
-              <h3 class="menu-group-title">디저트</h3>
-              <div class="dessert-row">
-                <ul class="menu-list">
-                  <li><span class="item">티라미수</span><span class="price">6,800</span></li>
-                  <li><span class="item">초코칩 쿠키</span><span class="price">2,800</span></li>
-                  <li><span class="item">버터 스콘</span><span class="price">3,500</span></li>
-                </ul>
-                <figure class="polaroid polaroid--mini">
-                  <img src="../images/tiramisu.jpg" alt="초콜릿 장식을 올린 티라미수" width="1200" height="904" loading="lazy">
-                  <figcaption>티라미수</figcaption>
-                </figure>
-              </div>
-            </section>
-            <p class="menu-note">가격 단위: 원 · 모든 음료 아이스 가능</p>
+          <!-- 메뉴 보드: Supabase menus 테이블에서 불러와 12개씩 페이지로 표시 -->
+          <div class="menu-board" id="menu-board">
+            <div class="menu-board-head">
+              <h3 class="menu-board-title">전체 메뉴</h3>
+              <p class="menu-count" id="menu-count"></p>
+            </div>
+            <ul class="menu-grid" id="menu-grid">
+              <li class="menu-status">메뉴를 불러오는 중…</li>
+            </ul>
+            <nav class="pagination" id="menu-pagination" aria-label="메뉴 페이지" hidden></nav>
+            <p class="menu-note">가격 단위: 원 · 메뉴를 누르면 설명을 볼 수 있어요</p>
           </div>
         </div>
 
@@ -207,6 +189,22 @@
     </div>
   </footer>
 
+  <!-- 메뉴 설명 팝업 -->
+  <dialog class="menu-dialog" id="menu-dialog" aria-labelledby="menu-dialog-name">
+    <button class="menu-dialog-close" id="menu-dialog-close" type="button" aria-label="닫기">×</button>
+    <img class="menu-dialog-img" id="menu-dialog-img" src="" alt="" hidden>
+    <div class="menu-dialog-body">
+      <p class="menu-dialog-cat" id="menu-dialog-cat"></p>
+      <h3 class="menu-dialog-name" id="menu-dialog-name"></h3>
+      <p class="menu-dialog-price" id="menu-dialog-price"></p>
+      <p class="menu-dialog-soldout" id="menu-dialog-soldout" hidden>지금은 품절이에요</p>
+      <p class="menu-dialog-desc" id="menu-dialog-desc"></p>
+    </div>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="../js/supabase-config.js"></script>
+  <script src="../js/supabase-client.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
