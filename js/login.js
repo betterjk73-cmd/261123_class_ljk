@@ -1,5 +1,5 @@
 // =========================================================
-// login.html — 회원가입 · 로그인 (Supabase Auth, 이메일 = 아이디)
+// pages/login.html — 회원가입 · 로그인 (Supabase Auth, 이메일 = 아이디)
 //  - 이메일/비밀번호는 Supabase가 관리 (비밀번호는 Supabase에서 암호화 보관)
 //  - 이메일 중복 확인: sql/06_email_login.sql 의 is_email_available() 함수 사용
 // =========================================================
@@ -205,7 +205,9 @@ function setBusy(form, busy) {
 }
 
 // 로그인 후 이동할 곳: ?next=plan-b-mint-soda/index.html 처럼 사이트 안의 .html만 허용
+// (next는 사이트 최상위 기준 경로 → login.html이 pages/ 안에 있으므로 앞에 ../ 를 붙임)
 function getNextUrl() {
   const next = new URLSearchParams(location.search).get('next') || '';
-  return /^[a-z0-9_\-]+(\/[a-z0-9_\-]+)*\.html$/i.test(next) ? next : 'index.html';
+  const safe = /^[a-z0-9_\-]+(\/[a-z0-9_\-]+)*\.html$/i.test(next) ? next : 'index.html';
+  return '../' + safe;
 }
